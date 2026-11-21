@@ -1,0 +1,20 @@
+// prisma/schema.prisma
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id            String   @id @default(uuid())
+  username      String   @unique
+  nomeGlobal    String
+  passwordHash  String
+  role          Role     @default(USER)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relações futuras (quando criarmos Chat e Message)
+  // chats       Chat[]
+  // messages    Message[]
+}
