@@ -1,8 +1,10 @@
+// src/application/user/useCase/update-user-profile.use-case.ts
 import { Repository } from '../../../domain/repository/Repository.js';
 import { User } from '../../../domain/entities/User.js';
 import { HashProvider } from '../../../domain/services/HashProvider.js';
 import { UpdateUserProfileInputDTO } from '../dto/update-user-profile.input.dto.js';
 import { UserOutputDTO } from '../dto/user.output.dto.js';
+import { UserValidators } from '../shared/validators.js';
 
 export class UpdateUserProfileUseCase {
   constructor(
@@ -30,13 +32,13 @@ export class UpdateUserProfileUseCase {
 
     // 4. Atualiza nomeGlobal (se fornecido)
     if (input.nomeGlobal) {
-      this.validateNomeGlobal(input.nomeGlobal);
+      UserValidators.validateNomeGlobal(input.nomeGlobal);
       user.changeNomeGlobal(input.nomeGlobal);
     }
 
     // 5. Atualiza senha (se fornecida)
     if (input.newPassword) {
-      this.validatePassword(input.newPassword);
+      UserValidators.validatePassword(input.newPassword);
       const newPasswordHash = await this.hashProvider.hash(input.newPassword);
       user.changePassword(newPasswordHash);
     }
@@ -46,36 +48,6 @@ export class UpdateUserProfileUseCase {
 
     // 7. Retorna DTO
     return this.mapToOutput(user);
-  }
-
-  private validateNomeGlobal(nomeGlobal: string): void {
-    if (!nomeGlobal || typeof nomeGlobal !== 'string') {
-      throw new Error('Nome global é obrigatório');
-    }
-    if (nomeGlobal.length < 1 || nomeGlobal.length > 30) {
-      throw new Error('Nome global deve ter entre 1 e 30 caracteres');
-    }
-  }
-
-  private validatePassword(password: string): void {
-    if (!password || typeof password !== 'string') {
-      throw new Error('Senha é obrigatória');
-    }
-    if (password.length < 8) {
-      throw new Error('Senha deve ter no mínimo 8 caracteres');
-    }
-    if (!/[A-Z]/.test(password)) {
-      throw new Error('Senha deve conter pelo menos uma letra maiúscula');
-    }
-    if (!/[0-9]/.test(password)) {
-      throw new Error('Senha deve conter pelo menos um número');
-    }
-    if (!/[^a-zA-Z0-9]/.test(password)) {
-      throw new Error('Senha deve conter pelo menos um símbolo');
-    }
-    if (/[<>]/.test(password)) {
-      throw new Error('Senha não pode conter os caracteres "<" ou ">"');
-    }
   }
 
   private mapToOutput(user: User): UserOutputDTO {
