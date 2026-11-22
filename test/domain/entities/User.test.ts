@@ -1,6 +1,6 @@
 // tests/domain/entities/User.test.ts
 import { describe, it, expect } from 'vitest';
-import { User } from '../../../src/domain/entities/User';
+import { User } from '../../../src/domain/entities/User.js';
 
 describe('User Entity', () => {
   describe('create()', () => {
