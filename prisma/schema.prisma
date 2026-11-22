@@ -1,5 +1,14 @@
 // prisma/schema.prisma
 
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // url e directUrl foram removidos daqui
+}
+
 enum Role {
   USER
   ADMIN
@@ -13,8 +22,4 @@ model User {
   role          Role     @default(USER)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  
-  // Relações futuras (quando criarmos Chat e Message)
-  // chats       Chat[]
-  // messages    Message[]
 }
