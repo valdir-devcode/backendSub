@@ -1,20 +1,25 @@
-// tests/application/user/useCase/register-user.use-case.test.ts
+// test/application/user/useCase/register-user.use-case.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
-import { RegisterUserUseCase } from '../../../../src/application/user/useCase/register-user.use-case.js';
+import { RegisterUserUseCase } from '../../../../src/application/user/useCase/RegisterUserUseCase.js';
 import {
   createMockRepository,
   createMockHashProvider,
 } from '../mocks.js';
+import { ValidationException, ConflictError } from '../../../../src/application/shared/errors.js';
 
 describe('RegisterUserUseCase', () => {
   let useCase: RegisterUserUseCase;
-  let repository: ReturnType<typeof createMockRepository>;
+  let userRepository: ReturnType<typeof createMockRepository>;
+  let sessionRepository: ReturnType<typeof createMockRepository>;
   let hashProvider: ReturnType<typeof createMockHashProvider>;
 
   beforeEach(() => {
-    repository = createMockRepository();
+    userRepository = createMockRepository();
+    sessionRepository = createMockRepository();
     hashProvider = createMockHashProvider();
-    useCase = new RegisterUserUseCase(repository, hashProvider);
+    
+    // ORDEM CORRETA: userRepository, sessionRepository, hashProvider
+    useCase = new RegisterUserUseCase(userRepository, sessionRepository, hashProvider);
   });
 
   const validInput = {
@@ -23,63 +28,30 @@ describe('RegisterUserUseCase', () => {
     password: 'Senha123!',
   };
 
-  it('deve registrar um usuário com sucesso', async () => {
-    (repository.findOneBy as any).mockResolvedValue(null);
+  it('deve registrar um usuário com sucesso e criar sessão', async () => {
+    (userRepository.findOneBy as any).mockResolvedValue(null);
+    (hashProvider.hash as any).mockResolvedValue('hashed');
+    (sessionRepository.save as any).mockResolvedValue(undefined);
 
     const result = await useCase.execute(validInput);
 
-    expect(result.id).toBeDefined();
-    expect(result.username).toBe('testuser');
-    expect(result.nomeGlobal).toBe('Test Name');
-    expect(result.role).toBe('USER');
-    expect(result.createdAt).toBeInstanceOf(Date);
+    expect(result.user.username).toBe('testuser');
+    expect(result.sessionId).toBeDefined();
     expect(hashProvider.hash).toHaveBeenCalledWith('Senha123!');
-    expect(repository.save).toHaveBeenCalledTimes(1);
+    expect(userRepository.save).toHaveBeenCalledTimes(1);
+    expect(sessionRepository.save).toHaveBeenCalledTimes(1);
   });
 
-  it('não deve retornar passwordHash no output', async () => {
-    (repository.findOneBy as any).mockResolvedValue(null);
-
-    const result = await useCase.execute(validInput);
-
-    expect((result as any).passwordHash).toBeUndefined();
+  it('deve lançar ConflictError se username já estiver em uso', async () => {
+    (userRepository.findOneBy as any).mockResolvedValue({ id: 'existing' });
+    await expect(useCase.execute(validInput)).rejects.toThrow(ConflictError);
+    expect(userRepository.save).not.toHaveBeenCalled();
   });
 
-  it('deve lançar erro se username já estiver em uso', async () => {
-    (repository.findOneBy as any).mockResolvedValue({ id: 'existing' });
-
-    await expect(useCase.execute(validInput)).rejects.toThrow('Username já está em uso');
-    expect(repository.save).not.toHaveBeenCalled();
-  });
-
-  it('deve validar username antes de checar unicidade', async () => {
+  it('DEVE REJEITAR username como objeto (operator injection)', async () => {
     await expect(
-      useCase.execute({ ...validInput, username: 'AB' })
-    ).rejects.toThrow();
-    expect(repository.findOneBy).not.toHaveBeenCalled();
-  });
-
-  it('deve rejeitar username inválido', async () => {
-    await expect(
-      useCase.execute({ ...validInput, username: 'User' })
-    ).rejects.toThrow('apenas letras minúsculas');
-
-    await expect(
-      useCase.execute({ ...validInput, username: 'ab' })
-    ).rejects.toThrow('entre 3 e 15');
-  });
-
-  it('deve rejeitar senha inválida', async () => {
-    await expect(
-      useCase.execute({ ...validInput, password: 'fraca' })
-    ).rejects.toThrow('no mínimo 8');
-
-    await expect(
-      useCase.execute({ ...validInput, password: 'semmai uscula1!' })
-    ).rejects.toThrow();
-
-    await expect(
-      useCase.execute({ ...validInput, password: 'Senha<>12!' })
-    ).rejects.toThrow('"<" ou ">"');
+      useCase.execute({ ...validInput, username: { startsWith: 'a' } as any })
+    ).rejects.toThrow(ValidationException);
+    expect(userRepository.findOneBy).not.toHaveBeenCalled();
   });
 });

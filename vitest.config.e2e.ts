@@ -1,10 +1,16 @@
+// vitest.config.e2e.ts
 import { defineConfig } from 'vitest/config';
+import path from 'path';
 
 export default defineConfig({
-  resolve: { tsconfigPaths: true },
   test: {
+    include: ['test/e2e/**/*.e2e.test.ts'],
     globals: true,
-    root: './',
-    include: ['**/*.e2e-spec.ts'],
+    environment: 'node',
+  },
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
   },
 });

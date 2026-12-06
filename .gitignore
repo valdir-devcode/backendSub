@@ -46,6 +46,8 @@ lerna-debug.log*
 .env.production
 .env.local
 
+emailsSmtp/
+
 # temp directory
 .temp
 .tmp

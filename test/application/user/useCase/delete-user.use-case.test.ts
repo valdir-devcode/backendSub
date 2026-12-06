@@ -1,6 +1,6 @@
 // tests/application/user/useCase/delete-user.use-case.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
-import { DeleteUserUseCase } from '../../../../src/application/user/useCase/delete-user.use-case.js';
+import { DeleteUserUseCase } from '../../../../src/application/user/useCase/DeleteUserUseCase.js';
 import { createMockRepository, createMockHashProvider, createMockUser } from '../mocks.js';
 
 describe('DeleteUserUseCase', () => {

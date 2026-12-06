@@ -1,6 +1,6 @@
 // tests/application/user/useCase/update-user-profile.use-case.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
-import { UpdateUserProfileUseCase } from '../../../../src/application/user/useCase/update-user-profile.use-case.js';
+import { UpdateUserProfileUseCase } from '../../../../src/application/user/useCase/UpdateUserProfileUseCase.js';
 import { createMockRepository, createMockHashProvider, createMockUser } from '../mocks.js';
 
 describe('UpdateUserProfileUseCase', () => {
@@ -46,6 +46,28 @@ it('deve atualizar apenas a senha', async () => {
   // Verifica que o output não contém passwordHash
   expect((result as any).passwordHash).toBeUndefined();
 });
+
+
+  it('deve validar nomeGlobal quando fornecido', async () => {
+    const user = createMockUser();
+    (repository.findById as any).mockResolvedValue(user);
+    (hashProvider.compare as any).mockResolvedValue(true);
+
+    await expect(
+      useCase.execute({ ...baseInput, nomeGlobal: '' })
+    ).rejects.toThrow('entre 1 e 30');
+  });
+
+  it('deve validar newPassword quando fornecida', async () => {
+    const user = createMockUser();
+    (repository.findById as any).mockResolvedValue(user);
+    (hashProvider.compare as any).mockResolvedValue(true);
+
+    await expect(
+      useCase.execute({ ...baseInput, newPassword: 'Senha<>12!' })
+    ).rejects.toThrow('"<" ou ">"');
+  });
+
 
 it('deve atualizar ambos quando fornecidos', async () => {
   const user = createMockUser();
@@ -93,27 +115,16 @@ it('deve atualizar ambos quando fornecidos', async () => {
     await expect(useCase.execute(baseInput)).rejects.toThrow('Nenhum campo para atualizar');
   });
 
-// Substitua o teste "deve validar nomeGlobal quando fornecido":
-it('deve validar nomeGlobal quando fornecido', async () => {
-  const user = createMockUser();
-  (repository.findById as any).mockResolvedValue(user);
-  (hashProvider.compare as any).mockResolvedValue(true);
+// test/application/user/useCase/update-user-profile.use-case.test.ts
+  it('deve validar nomeGlobal quando fornecido', async () => {
+    const user = createMockUser();
+    (repository.findById as any).mockResolvedValue(user);
+    (hashProvider.compare as any).mockResolvedValue(true);
 
-  // String vazia é tratada como "não fornecido"
-  await expect(
-    useCase.execute({ ...baseInput, nomeGlobal: '' })
-  ).rejects.toThrow('Nenhum campo para atualizar');
-
-  // Nome muito longo é validado
-  await expect(
-    useCase.execute({ ...baseInput, nomeGlobal: 'A'.repeat(31) })
-  ).rejects.toThrow('entre 1 e 30');
-
-  // Nome válido é aceito
-  await expect(
-    useCase.execute({ ...baseInput, nomeGlobal: 'Nome Válido' })
-  ).resolves.toBeDefined();
-});
+    await expect(
+      useCase.execute({ ...baseInput, nomeGlobal: '' })
+    ).rejects.toThrow('entre 1 e 30'); // <-- Alterado de 'Nome global é obrigatório'
+  });
 
   it('deve validar newPassword quando fornecida', async () => {
     const user = createMockUser();

@@ -1,4 +1,5 @@
-interface BaseEntity {
+// src/domain/repository/Repository.ts
+export interface BaseEntity {
   id: string;
 }
 

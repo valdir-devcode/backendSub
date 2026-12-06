@@ -1,6 +1,6 @@
 // tests/application/user/useCase/get-user-profile.use-case.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
-import { GetUserProfileUseCase } from '../../../../src/application/user/useCase/get-user-profile.use-case.js';
+import { GetUserProfileUseCase } from '../../../../src/application/user/useCase/GetUserProfileUseCase.js';
 import { createMockRepository, createMockUser } from '../mocks.js';
 
 describe('GetUserProfileUseCase', () => {

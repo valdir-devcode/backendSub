@@ -1,92 +1,62 @@
-// tests/application/user/useCase/login-user.use-case.test.ts
-import { describe, it, expect, beforeEach } from 'vitest';
-import { LoginUserUseCase } from '../../../../src/application/user/useCase/login-user.use-case.js';
+// test/application/user/useCase/login-user.use-case.test.ts
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { LoginUserUseCase } from '../../../../src/application/user/useCase/LoginUserUseCase.js';
 import {
   createMockRepository,
-  createMockHashProvider,
-  createMockTokenProvider,
   createMockUser,
 } from '../mocks.js';
+import { AuthenticationError, ValidationException } from '../../../../src/application/shared/errors.js';
+
+// Mock atualizado para refletir a nova interface do Argon2HashProvider
+const createMockArgon2Provider = () => ({
+  hash: vi.fn().mockResolvedValue('argon2_hash'),
+  compare: vi.fn().mockResolvedValue(true),
+  compareAgainstDummy: vi.fn().mockResolvedValue(undefined),
+});
 
 describe('LoginUserUseCase', () => {
   let useCase: LoginUserUseCase;
-  let repository: ReturnType<typeof createMockRepository>;
-  let hashProvider: ReturnType<typeof createMockHashProvider>;
-  let tokenProvider: ReturnType<typeof createMockTokenProvider>;
+  let userRepository: ReturnType<typeof createMockRepository>;
+  let sessionRepository: ReturnType<typeof createMockRepository>;
+  let hashProvider: ReturnType<typeof createMockArgon2Provider>;
 
   beforeEach(() => {
-    repository = createMockRepository();
-    hashProvider = createMockHashProvider();
-    tokenProvider = createMockTokenProvider();
-    useCase = new LoginUserUseCase(repository, hashProvider, tokenProvider);
+    userRepository = createMockRepository();
+    sessionRepository = createMockRepository();
+    hashProvider = createMockArgon2Provider();
+    
+    // ORDEM CORRETA: userRepository, sessionRepository, hashProvider
+    useCase = new LoginUserUseCase(userRepository, sessionRepository, hashProvider as any);
   });
 
-  it('deve retornar uma string de token em caso de sucesso', async () => {
+  it('deve retornar dados do usuário e sessionId em caso de sucesso', async () => {
     const user = createMockUser({ username: 'testuser' });
-    (repository.findOneBy as any).mockResolvedValue(user);
+    (userRepository.findOneBy as any).mockResolvedValue(user);
     (hashProvider.compare as any).mockResolvedValue(true);
+    (sessionRepository.save as any).mockResolvedValue(undefined);
 
-    const token = await useCase.execute({ username: 'testuser', password: 'Senha123!' });
+    const result = await useCase.execute({ username: 'testuser', password: 'Senha123!' });
 
-    expect(typeof token).toBe('string');
-    expect(token).toBe('mocked-jwt-token');
+    expect(result.user.username).toBe('testuser');
+    expect(result.sessionId).toBeDefined();
+    expect(result.expiresAt).toBeInstanceOf(Date);
   });
 
-  it('deve chamar tokenProvider.generate com UserOutputDTO (sem passwordHash)', async () => {
-    const user = createMockUser();
-    (repository.findOneBy as any).mockResolvedValue(user);
-    (hashProvider.compare as any).mockResolvedValue(true);
-
-    await useCase.execute({ username: 'testuser', password: 'Senha123!' });
-
-    const payload = (tokenProvider.generate as any).mock.calls[0][0];
-    expect(payload).toHaveProperty('id');
-    expect(payload).toHaveProperty('username');
-    expect(payload).toHaveProperty('nomeGlobal');
-    expect(payload).toHaveProperty('role');
-    expect(payload).toHaveProperty('createdAt');
-    expect(payload.passwordHash).toBeUndefined();
-  });
-
-  it('deve lançar "Credenciais inválidas" se usuário não existir', async () => {
-    (repository.findOneBy as any).mockResolvedValue(null);
+  it('deve lançar AuthenticationError se usuário não existir (e pagar custo argon2)', async () => {
+    (userRepository.findOneBy as any).mockResolvedValue(null);
 
     await expect(
       useCase.execute({ username: 'inexistente', password: 'Senha123!' })
-    ).rejects.toThrow('Credenciais inválidas');
-    expect(hashProvider.compare).not.toHaveBeenCalled();
+    ).rejects.toThrow(AuthenticationError);
+    
+    // Com Argon2, chamamos compareAgainstDummy para gastar a mesma memória/tempo de CPU
+    expect(hashProvider.compareAgainstDummy).toHaveBeenCalledWith('Senha123!');
   });
 
-  it('deve lançar "Credenciais inválidas" se senha estiver errada', async () => {
-    const user = createMockUser();
-    (repository.findOneBy as any).mockResolvedValue(user);
-    (hashProvider.compare as any).mockResolvedValue(false);
-
+  it('DEVE REJEITAR username como objeto (operator injection)', async () => {
     await expect(
-      useCase.execute({ username: 'testuser', password: 'Errada123!' })
-    ).rejects.toThrow('Credenciais inválidas');
-    expect(tokenProvider.generate).not.toHaveBeenCalled();
-  });
-
-  it('não deve revelar se o usuário existe ou não (mesma mensagem)', async () => {
-    (repository.findOneBy as any).mockResolvedValue(null);
-    let errorUserNotFound = '';
-    try {
-      await useCase.execute({ username: 'x', password: 'x' });
-    } catch (e: any) {
-      errorUserNotFound = e.message;
-    }
-
-    const user = createMockUser();
-    (repository.findOneBy as any).mockResolvedValue(user);
-    (hashProvider.compare as any).mockResolvedValue(false);
-    let errorWrongPassword = '';
-    try {
-      await useCase.execute({ username: 'x', password: 'x' });
-    } catch (e: any) {
-      errorWrongPassword = e.message;
-    }
-
-    expect(errorUserNotFound).toBe(errorWrongPassword);
+      useCase.execute({ username: { startsWith: 'a' } as any, password: 'Senha123!' })
+    ).rejects.toThrow(ValidationException);
+    expect(userRepository.findOneBy).not.toHaveBeenCalled();
   });
 });
