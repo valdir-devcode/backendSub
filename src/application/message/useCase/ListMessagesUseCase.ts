@@ -28,6 +28,8 @@ export class ListMessagesUseCase {
   }
 
   private mapToOutput(message: Message): MessageOutputDTO {
+    console.log(message);
+    
     return {
       id: message.id,
       content: message.content,

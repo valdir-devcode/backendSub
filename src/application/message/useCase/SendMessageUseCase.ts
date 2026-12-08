@@ -22,7 +22,9 @@ export class SendMessageUseCase {
       throw new Error('Usuário não encontrado ou sessão inválida');
     }
 
-    const message = Message.create(input.content, author.id, author.username);
+
+
+    const message = Message.create(input.content, author.id, author.nomeGlobal);
     await this.messageRepository.save(message);
 
     const allMessages = await this.messageRepository.findAll();

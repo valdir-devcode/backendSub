@@ -1,5 +1,4 @@
-// src/infra/nest/UserModule.ts
-import { Module } from '@nestjs/common';
+﻿import { Module } from '@nestjs/common';
 import { CryptoModule } from './CryptoModule.js';
 import { DatabaseModule } from './DatabaseModule.js';
 import { createRepositoryProvider } from './createRepositoryProvider.js';
@@ -30,7 +29,7 @@ export const { token: USER_REPOSITORY, provider: userRepositoryProvider } =
     },
     {
       provide: USER_REPOSITORY_TOKEN,
-      useExisting: USER_REPOSITORY, // Reutiliza o provider já registrado
+      useExisting: USER_REPOSITORY,
     },
     registerUseCase(RegisterUserUseCase, [USER_REPOSITORY, SESSION_REPOSITORY_TOKEN, HashProvider]),
     registerUseCase(LoginUserUseCase, [USER_REPOSITORY, SESSION_REPOSITORY_TOKEN, HashProvider]),
@@ -47,6 +46,7 @@ export const { token: USER_REPOSITORY, provider: userRepositoryProvider } =
     UpdateUserProfileUseCase,
     DeleteUserUseCase,
     USER_REPOSITORY,
+    USER_REPOSITORY_TOKEN,
     SESSION_REPOSITORY_TOKEN,
     SessionGuard,
   ],

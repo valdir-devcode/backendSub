@@ -1,4 +1,4 @@
-// src/infra/nest/controllers/AuthController.ts
+﻿// src/infra/nest/controllers/AuthController.ts
 import { Controller, Post, Body, Res, HttpStatus } from '@nestjs/common';
 import type { Response } from 'express';
 import { RegisterUserUseCase } from '../../../application/user/useCase/RegisterUserUseCase.js';
@@ -19,9 +19,12 @@ export class AuthController {
   async register(@Body() input: CreateUserInputDTO, @Res() res: Response) {
     const { user, sessionId, expiresAt } = await this.registerUserUseCase.execute(input);
 
+    console.log(user);
+    
+
     this.setSessionCookie(res, sessionId, expiresAt);
 
-    return res.status(HttpStatus.CREATED).json(user);
+    return res.status(HttpStatus.CREATED).json({ ...user, sessionId });
   }
 
   @Post('login')
@@ -30,9 +33,9 @@ export class AuthController {
 
     this.setSessionCookie(res, sessionId, expiresAt);
 
-    return res.status(HttpStatus.OK).json(user);
+    return res.status(HttpStatus.OK).json({ ...user, sessionId });
   }
-  
+
   private setSessionCookie(res: Response, sessionId: string, expiresAt: Date): void {
     res.cookie(SESSION_COOKIE, sessionId, {
       httpOnly: true,
